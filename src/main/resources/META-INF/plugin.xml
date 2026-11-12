@@ -35,6 +35,7 @@
       <li>Finds Windows installations of Claude Code and Codex more reliably and reports a CLI that cannot start instead of "not signed in".</li>
       <li>Defaults Claude to Claude Haiku 5.5 and offers only models the subscriptions currently serve; retired Codex selections move to GPT-5.6 Luna.</li>
       <li>Clears the terminal request line correctly in Windows PowerShell and cmd.</li>
+      <li>Works in Android Studio Rabbit 2 alongside Gemini code completion, taking precedence while this plugin's completions are enabled.</li>
       <li>Keeps valid code that the cleanup step used to cut, and no longer shows a model's reasoning as a suggestion.</li>
       <li>Redacts more credential formats while leaving ordinary code before the caret unchanged.</li>
       <li>Fixes Codex app-server shutdown and cancellation, comment-driven implementations on indented lines, and the hotkey waiting for the typing delay.</li>
@@ -84,7 +85,13 @@
         id="Subscription Autocomplete"
         displayType="BALLOON"
         isLogByDefault="true"/>
+    <!-- The platform asks inline providers in order and stops at the first enabled one. Android
+         Studio's Gemini provider is registered "first", which left this one unreachable in Rabbit 2
+         whenever Gemini completion was available. This provider is enabled only while the user has
+         automatic or hotkey completion turned on here, so Gemini still runs when this is off. -->
     <inline.completion.provider
+        id="SubscriptionAutocompleteProvider"
+        order="first, before SmlInlineCompletionProvider"
         implementation="com.kkoemets.subscriptionautocomplete.completion.SubscriptionCompletionProvider"/>
     <statusBarWidgetFactory
         id="SubscriptionAutocomplete"

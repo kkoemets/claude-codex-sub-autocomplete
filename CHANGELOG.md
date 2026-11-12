@@ -16,6 +16,7 @@ All notable user-facing changes are documented here.
 - Treat `#` as a comment only in languages where it is one. It is not a comment in CSS, Markdown or JavaScript.
 - Stop showing a model's reasoning as ghost text in code. An answer that only reasons about the request is dropped. A reasoning paragraph before the code is removed and the code is kept; previously both were discarded. Sentences inside comments, strings and Markdown are unaffected.
 - Redact credentials in database and other connection URLs, plus Stripe, Google, Slack, AWS session and npm tokens and partial private-key blocks. Ordinary code such as `settings.max`, `getToken()` or Java package names is no longer rewritten before the caret.
+- Take precedence over Android Studio's Gemini code completion while this plugin's completions are enabled. In Android Studio Rabbit 2 the Gemini provider otherwise received every edit and this plugin never ran. Set **Automatic typing completions** to **Off — hotkey only** to let Gemini handle typing.
 - Fix comment-to-implementation requests on indented lines, the completion hotkey waiting for the typing debounce, and a crash at the very start of a file.
 - Failure balloons repeat at most once a minute per kind of failure instead of only once.
 - Settings reject out-of-range numbers instead of silently changing them. Connection tests use the values on screen without saving them.
