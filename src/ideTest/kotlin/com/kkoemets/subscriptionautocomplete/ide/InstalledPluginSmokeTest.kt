@@ -502,10 +502,22 @@ class InstalledPluginSmokeTest {
               inlineCompletionText(editor, case.prefix.length + case.typed.length).isEmpty()
             }
             assertTrue(documentsEqual(editor.text, case.prefix + case.typed + case.suffix))
-            invokeAction("SubscriptionAutocomplete.TriggerCompletion", now = true, component = editor.component)
-            com.intellij.driver.sdk.waitFor("requested completion after dismissal", 10.seconds) {
-              inlineCompletionText(editor, case.prefix.length + case.typed.length).isNotEmpty()
+            // Closing a completion popup lets another bundled provider (Android Studio's Gemini next
+            // edit prediction) open a brief session; the platform ignores a hotkey during it. A user
+            // presses again, so allow up to three presses and require this plugin's suggestion.
+            var presses = 0
+            var shown = false
+            while (!shown && presses < 3) {
+              presses++
+              invokeAction("SubscriptionAutocomplete.TriggerCompletion", now = true, component = editor.component)
+              val pressDeadline = System.nanoTime() + 4_000_000_000L
+              while (!shown && System.nanoTime() < pressDeadline) {
+                shown = inlineCompletionText(editor, case.prefix.length + case.typed.length).isNotEmpty()
+                if (!shown) Thread.sleep(100)
+              }
             }
+            check(shown) { "Requested completion after dismissal did not appear in ${case.fileName} after $presses presses" }
+            println("Manual request after dismissal in ${case.fileName}: shown after $presses press(es)")
           }
           if (live) {
             assertTrue(
