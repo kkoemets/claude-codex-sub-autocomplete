@@ -121,6 +121,10 @@ class InstalledPluginSmokeTest {
         // This built-in switch suppresses the prompt without writing an opt-in.
         ide.vmOptions.addSystemProperty("disable.android.analytics.consent.dialog", true)
         println("Android Studio test startup: analytics consent dialog disabled; no analytics opt-in written")
+        // Rabbit 2 adds a modal Google sign-in prompt at startup that blocks project detection.
+        // Studio reads flag overrides from system properties; this one only suppresses the prompt.
+        ide.vmOptions.addSystemProperty("google.login.enable.startup.sign.in.dialog", false)
+        println("Android Studio test startup: startup sign-in dialog disabled; no account signed in")
         // The stock WhatsNewURLProvider resolves this directory with toRealPath()
         // before mkdirs(). Prepare its empty cache in the fresh test environment.
         val whatsNewCache = Files.createDirectories(paths.systemDir.resolve("whatsnew"))
