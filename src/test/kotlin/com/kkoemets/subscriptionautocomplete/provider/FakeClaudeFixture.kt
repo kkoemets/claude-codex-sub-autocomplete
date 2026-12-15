@@ -6,7 +6,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
 
 /**
  * A fake Claude Code installation: a real launcher script that starts [FakeProviderCli].
@@ -46,11 +45,8 @@ internal class FakeClaudeFixture private constructor(val directory: Path, val ex
     }
   }
 
-  suspend fun assertProcessesStopped() {
-    repeat(250) {
-      if (processes().none(ProcessHandle::isAlive)) return
-      delay(20)
-    }
+  /** No grace period: the workspace cannot be removed on Windows while any of them still runs. */
+  fun assertProcessesStopped() {
     assertTrue(processes().none(ProcessHandle::isAlive), "Provider or child process leaked")
   }
 

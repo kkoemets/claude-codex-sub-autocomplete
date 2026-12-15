@@ -11,6 +11,7 @@ All notable user-facing changes are documented here.
 - Default Claude to Claude Haiku 5.5 and offer only current subscription models: Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5, and Codex GPT-5.6 Luna and GPT-5.6 Terra. Stored Codex models that ChatGPT subscriptions no longer serve are replaced with the default.
 - Clear the `# request` line correctly in Windows PowerShell and cmd, which do not support Ctrl+U, and in bash or fish when the cursor is not at the end of the line.
 - A new terminal request after editing the line replaces the pending one instead of being ignored. Pressing Shift or another modifier no longer discards a pending command.
+- Remove temporary request folders on Windows after a cancelled request. Cleanup now waits for every provider process to exit, including the one behind an npm launcher.
 - Stop the whole Codex app-server process tree on shutdown. Treat a cancelled startup as a cancellation rather than a failure that forced the slow fallback for five minutes, and no longer lose turn events that arrive early.
 - Keep valid code that the cleanup step used to cut or merge. This includes JSX `cursor-pointer` classes, `List<Cursor>`, comparisons with `cursor`, nested JSON and YAML values, a new statement after a line, and calls whose closing brackets were mistaken for duplicates.
 - Treat `#` as a comment only in languages where it is one. It is not a comment in CSS, Markdown or JavaScript.
