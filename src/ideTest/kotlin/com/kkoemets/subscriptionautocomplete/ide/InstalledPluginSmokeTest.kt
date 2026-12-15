@@ -125,8 +125,6 @@ class InstalledPluginSmokeTest {
         // Studio reads flag overrides from system properties; this one only suppresses the prompt.
         ide.vmOptions.addSystemProperty("google.login.enable.startup.sign.in.dialog", false)
         println("Android Studio test startup: startup sign-in dialog disabled; no account signed in")
-        // Android Studio bundles other inline providers; record how the platform routes each event.
-        ide.vmOptions.addSystemProperty("idea.log.trace.categories", "#com.intellij.codeInsight.inline.completion")
         // The stock WhatsNewURLProvider resolves this directory with toRealPath()
         // before mkdirs(). Prepare its empty cache in the fresh test environment.
         val whatsNewCache = Files.createDirectories(paths.systemDir.resolve("whatsnew"))

@@ -76,7 +76,7 @@ Related cross-file suggestions are read-only previews.
 - **Incomplete response:** review **Approximate completion size (tokens)**. Structurally unsafe
   or incomplete responses are rejected rather than inserted as partial code.
 
-On macOS, Android Studio Quail 4 has a known built-in Reworked-terminal/C++ highlighter lock
+On macOS, Android Studio Quail 4 and Rabbit 2 have a known built-in Reworked-terminal/C++ highlighter lock
 exception that can appear while typing, including with this plugin absent.
 Report other unexpected IDE errors with privacy-safe diagnostic details.
 

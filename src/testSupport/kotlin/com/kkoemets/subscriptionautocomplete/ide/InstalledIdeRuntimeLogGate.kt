@@ -25,7 +25,7 @@ data class IdeRuntimeLogScan(
 
 /** Test support shared by the headless unit suite and installed-IDE fixtures. */
 object InstalledIdeRuntimeLogGate {
-  private const val LEVELS = "TRACE|DEBUG|INFO|WARN|WARNING|ERROR|SEVERE|FATAL"
+  private const val LEVELS = "FINEST|FINER|FINE|TRACE|DEBUG|INFO|WARN|WARNING|ERROR|SEVERE|FATAL"
   private val header = Regex(
     "^\\s*(?:\\d{4}-\\d{2}-\\d{2}[ T]\\S+\\s+(?:\\[[^]]*]\\s*)?)?" +
       "(?:\\[($LEVELS)]\\s*|($LEVELS)\\s*(?:-|:)\\s*)",

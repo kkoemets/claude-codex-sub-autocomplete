@@ -124,9 +124,10 @@ Follow JetBrains' [plugin signing instructions](https://plugins.jetbrains.com/do
    checks, explicit diagnostic errors, and JVM crashes. Missing or empty logs fail
    verification. Plugin errors and unknown platform errors block release. The only
    accepted platform error is the independently reproduced Android Studio
-   `AI-261.26222.65.2614.16204760` Reworked-terminal/C++ caret-listener lock exception
-   on macOS with its bundled JDK 25.0.3. The gate requires the exact complete stack,
-   associated metadata, and saved error record; accepted records remain reported.
+   `AI-262.10968.63.2622.16730706` Reworked-terminal/C++ caret-listener lock exception
+   on macOS with its bundled JDK 25.0.4. The gate requires one of its two exact complete
+   stacks at most once per session, associated metadata, and the saved record of the
+   first incident; accepted records remain reported.
    Any build, stack, runtime, or attribution change requires a new investigation.
    A green behavior check alone does not establish a clean runtime.
 
