@@ -20,19 +20,10 @@ object TemporaryWorkspace {
    *
    * Windows refuses to delete a directory while a just-terminated process still holds it as its
    * working directory, so a failed attempt is retried briefly instead of leaving the files behind.
+   * This also holds for a cancelled request, whose thread is already interrupted.
    */
   internal fun delete(directory: Path) {
-    repeat(DELETE_ATTEMPTS) { attempt ->
-      if (deleteTree(directory)) return
-      if (attempt < DELETE_ATTEMPTS - 1) {
-        try {
-          Thread.sleep(DELETE_RETRY_MILLIS)
-        } catch (_: InterruptedException) {
-          // Cancellation must not skip cleanup: finish the remaining attempts without waiting.
-          Thread.currentThread().interrupt()
-        }
-      }
-    }
+    ProcessRunner.waitUninterruptibly(DELETE_TIMEOUT_MILLIS) { deleteTree(directory) }
   }
 
   private fun deleteTree(directory: Path): Boolean = try {
@@ -48,6 +39,5 @@ object TemporaryWorkspace {
     false
   }
 
-  private const val DELETE_ATTEMPTS = 5
-  private const val DELETE_RETRY_MILLIS = 100L
+  private const val DELETE_TIMEOUT_MILLIS = 1_000L
 }

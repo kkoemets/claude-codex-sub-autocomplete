@@ -25,7 +25,7 @@ data class IdeRuntimeLogScan(
 
 /** Test support shared by the headless unit suite and installed-IDE fixtures. */
 object InstalledIdeRuntimeLogGate {
-  private const val LEVELS = "TRACE|DEBUG|INFO|WARN|WARNING|ERROR|SEVERE|FATAL"
+  private const val LEVELS = "FINEST|FINER|FINE|TRACE|DEBUG|INFO|WARN|WARNING|ERROR|SEVERE|FATAL"
   private val header = Regex(
     "^\\s*(?:\\d{4}-\\d{2}-\\d{2}[ T]\\S+\\s+(?:\\[[^]]*]\\s*)?)?" +
       "(?:\\[($LEVELS)]\\s*|($LEVELS)\\s*(?:-|:)\\s*)",
@@ -102,9 +102,12 @@ object InstalledIdeRuntimeLogGate {
     return logName.matches(name) || name == "stacktrace.txt" || name in setOf("stderr.txt", "stdout.txt")
   }
 
+  /** Line endings are normalised: Windows IDE logs and Windows checkouts of fixtures use CRLF. */
   private fun read(file: Path): String = if (file.fileName.toString().endsWith(".gz")) {
     GZIPInputStream(Files.newInputStream(file)).bufferedReader().use { it.readText() }
-  } else Files.readString(file)
+  } else {
+    Files.readString(file)
+  }.replace("\r\n", "\n")
 
   private fun attributableToPlugin(text: String): Boolean {
     if (pluginPackage.containsMatchIn(text) || pluginBlame.containsMatchIn(text)) return true

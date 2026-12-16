@@ -121,6 +121,10 @@ class InstalledPluginSmokeTest {
         // This built-in switch suppresses the prompt without writing an opt-in.
         ide.vmOptions.addSystemProperty("disable.android.analytics.consent.dialog", true)
         println("Android Studio test startup: analytics consent dialog disabled; no analytics opt-in written")
+        // Rabbit 2 adds a modal Google sign-in prompt at startup that blocks project detection.
+        // Studio reads flag overrides from system properties; this one only suppresses the prompt.
+        ide.vmOptions.addSystemProperty("google.login.enable.startup.sign.in.dialog", false)
+        println("Android Studio test startup: startup sign-in dialog disabled; no account signed in")
         // The stock WhatsNewURLProvider resolves this directory with toRealPath()
         // before mkdirs(). Prepare its empty cache in the fresh test environment.
         val whatsNewCache = Files.createDirectories(paths.systemDir.resolve("whatsnew"))
@@ -419,12 +423,13 @@ class InstalledPluginSmokeTest {
               editor.text == expectedAfterTyping
             }
           } else if (physicalTypingAvailable) {
-            val beforePhysicalTyping = editor.text
             case.typed.forEach(editor.robot::type)
+            // Robot keystrokes are queued; waiting only for the first change raced the rest of
+            // them on IDEA 2026.3, so wait until every typed character has been applied.
             com.intellij.driver.sdk.waitFor(
               "physical typing in ${case.fileName}",
-              5.seconds,
-            ) { editor.text != beforePhysicalTyping }
+              10.seconds,
+            ) { editor.text.startsWith(case.prefix + case.typed) }
           } else {
             editor.text = case.prefix + case.typed + case.suffix
             editor.moveCaretToOffset(case.prefix.length + case.typed.length)
@@ -495,10 +500,22 @@ class InstalledPluginSmokeTest {
               inlineCompletionText(editor, case.prefix.length + case.typed.length).isEmpty()
             }
             assertTrue(documentsEqual(editor.text, case.prefix + case.typed + case.suffix))
-            invokeAction("SubscriptionAutocomplete.TriggerCompletion", now = true, component = editor.component)
-            com.intellij.driver.sdk.waitFor("requested completion after dismissal", 10.seconds) {
-              inlineCompletionText(editor, case.prefix.length + case.typed.length).isNotEmpty()
+            // Closing a completion popup lets another bundled provider (Android Studio's Gemini next
+            // edit prediction) open a brief session; the platform ignores a hotkey during it. A user
+            // presses again, so allow up to three presses and require this plugin's suggestion.
+            var presses = 0
+            var shown = false
+            while (!shown && presses < 3) {
+              presses++
+              invokeAction("SubscriptionAutocomplete.TriggerCompletion", now = true, component = editor.component)
+              val pressDeadline = System.nanoTime() + 4_000_000_000L
+              while (!shown && System.nanoTime() < pressDeadline) {
+                shown = inlineCompletionText(editor, case.prefix.length + case.typed.length).isNotEmpty()
+                if (!shown) Thread.sleep(100)
+              }
             }
+            check(shown) { "Requested completion after dismissal did not appear in ${case.fileName} after $presses presses" }
+            println("Manual request after dismissal in ${case.fileName}: shown after $presses press(es)")
           }
           if (live) {
             assertTrue(

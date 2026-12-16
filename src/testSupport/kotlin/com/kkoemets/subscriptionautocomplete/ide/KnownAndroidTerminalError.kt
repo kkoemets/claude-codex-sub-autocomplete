@@ -4,10 +4,12 @@ import java.nio.file.Path
 import java.security.MessageDigest
 
 /** A stock Reworked-terminal/C++ caret-listener defect, reproduced with the plugin absent.
+ * This build reaches it from two completion entry points and logs each once per session,
+ * but saves only the first to disk. The stock IDE behaves identically.
  * The exception expires on a build/runtime/stack change; unmatched records remain blocking.
  */
 internal object KnownAndroidTerminalError {
-  const val BUILD = "AI-261.26222.65.2614.16204760"
+  const val BUILD = "AI-262.10968.63.2622.16730706"
   private val startup = Regex(
     """(?m)^\d{4}-\d{2}-\d{2} [\d:,]+\s+\[\s*\d+]\s+INFO - #c\.i\.p\.i\.b\.AppStarter - IDE: Android Studio \(build #(AI-[\d.]+), [^\r\n]+\)$""",
   )
@@ -16,9 +18,15 @@ internal object KnownAndroidTerminalError {
   )
   private val generatedProxy = Regex("""\${'$'}Proxy\d+""")
   private val metadata = listOf(
-    "Android Studio Quail 4 | 2026.1.4  Build #$BUILD",
-    "JDK: 25.0.3; VM: OpenJDK 64-Bit Server VM; Vendor: JetBrains s.r.o.",
+    "Android Studio Rabbit 2 | 2026.2.2  Build #$BUILD",
+    "JDK: 25.0.4; VM: OpenJDK 64-Bit Server VM; Vendor: JetBrains s.r.o.",
     "OS: Mac OS X",
+  )
+
+  /** Complete message and stack of each entry point: resumed typing wait, then typing flow. */
+  private val stacks = setOf(
+    "5de9cc9f103dc1269bfb60b087225bd351f01c637dfd9781e2b2040460748b17",
+    "e73258474bca3eccd6f419a4d1d8f21b7d35c4cc4e20e07ca61e5eba493109b0",
   )
 
   fun acceptedRecords(
@@ -31,30 +39,33 @@ internal object KnownAndroidTerminalError {
       startup.findAll(mainLogText).map { it.groupValues[1] }.toList() != listOf(BUILD)) return emptyList()
     val records = nonPluginErrors.filter { it.file == mainLog }
     val bundles = records.windowed(5).filter { bundle ->
-      val bodies = bundle.map { record ->
-        val match = header.find(record.text) ?: return@filter false
-        record.text.substring(match.range.last + 1)
-      }
+      val bodies = bundle.map { it.body() ?: return@filter false }
       val ticks = bundle.map { header.find(it.text)!!.groupValues[1].toLong() }
-      digest(bodies[0]) == "611e79879b01dfa0c9f277f37a81d08e6faffe59bfafda3c0aaea48cdbd41da7" &&
+      digest(bodies[0]) in stacks &&
         bodies.subList(1, 4) == metadata &&
         bodies[4] in setOf("Last Action:", "Last Action: InsertInlineCompletionAction") &&
         ticks.zipWithNext().all { (a, b) -> b >= a } && ticks.last() - ticks.first() <= 100 &&
         bundle.zipWithNext().all { (a, b) -> a.line + a.text.lineSequence().count() == b.line }
-    }
-    val saved = nonPluginErrors.filter { record ->
+    }.distinctBy { digest(it.first().body()!!) }
+    // Require the saved trace of the first incident. A repeated stack, an orphan, an extra
+    // copy, plugin blame, a cause/suppressed exception or any changed frame stays blocking.
+    val first = bundles.firstOrNull()?.first()?.body() ?: return emptyList()
+    val message = first.substringBefore("\n\n")
+    val expectedSaved = normalize("${first.substringAfter("\n\n").trimEnd()}\n\n$message")
+    val saved = nonPluginErrors.firstOrNull { record ->
       record.file.fileName.toString() == "stacktrace.txt" &&
         record.file.parent.parent == mainLog.parent.resolve("errors") &&
         Regex("error-\\d+").matches(record.file.parent.fileName.toString()) &&
-        digest(record.text) == "5dbe84002fa2ccef84bde4f7c5621836fd11f0e27b251f5a41c52072c1c35596"
-    }
-    // Pair complete logged incidents with saved traces. Orphans, extra copies, plugin
-    // blame, causes/suppressed exceptions and changes to any frame cannot disappear.
-    val count = minOf(bundles.size, saved.size)
-    return bundles.take(count).flatten() + saved.take(count)
+        normalize(record.text) == expectedSaved
+    } ?: return emptyList()
+    return bundles.flatten() + saved
   }
 
+  private fun IdeRuntimeError.body(): String? = header.find(text)?.let { text.substring(it.range.last + 1) }
+
+  private fun normalize(text: String): String = generatedProxy.replace(text.trimEnd()) { "\$Proxy" }
+
   private fun digest(text: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(generatedProxy.replace(text.trimEnd()) { "\$Proxy" }.toByteArray(Charsets.UTF_8))
+    .digest(normalize(text).toByteArray(Charsets.UTF_8))
     .joinToString("") { "%02x".format(it) }
 }

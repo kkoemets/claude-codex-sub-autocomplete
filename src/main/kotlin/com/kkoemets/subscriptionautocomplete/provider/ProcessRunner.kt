@@ -116,11 +116,31 @@ object ProcessRunner {
     val descendants = runCatching { process.descendants().use { it.toList() } }.getOrDefault(emptyList())
     descendants.asReversed().forEach(ProcessHandle::destroyForcibly)
     process.destroyForcibly()
-    // Windows keeps the working directory locked until the process has really exited.
+    // Windows keeps the working directory locked until every process using it has really exited.
+    // An npm launcher is cmd.exe with the CLI as its child, so waiting for the parent is not enough.
+    val tree = descendants + process.toHandle()
+    waitUninterruptibly(EXIT_GRACE_MILLIS) { tree.none(ProcessHandle::isAlive) }
+  }
+
+  /**
+   * Polls until [done] or the timeout. Cancellation interrupts the calling thread, which must not
+   * cut cleanup short: the interrupt is remembered and restored when the wait ends.
+   */
+  internal fun waitUninterruptibly(timeoutMillis: Long, done: () -> Boolean): Boolean {
+    val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+    var interrupted = Thread.interrupted()
     try {
-      process.waitFor(EXIT_GRACE_MILLIS, TimeUnit.MILLISECONDS)
-    } catch (_: InterruptedException) {
-      Thread.currentThread().interrupt()
+      while (!done()) {
+        if (System.nanoTime() >= deadline) return false
+        try {
+          Thread.sleep(POLL_MILLIS)
+        } catch (_: InterruptedException) {
+          interrupted = true
+        }
+      }
+      return true
+    } finally {
+      if (interrupted) Thread.currentThread().interrupt()
     }
   }
 
@@ -166,6 +186,7 @@ object ProcessRunner {
   }
 
   private const val EXIT_GRACE_MILLIS = 2_000L
+  private const val POLL_MILLIS = 10L
   private const val DRAIN_MILLIS = 3_000L
 }
 
